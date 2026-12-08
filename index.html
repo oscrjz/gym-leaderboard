@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gym leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, friendly gym record board; bragging rights, no judgement.
+   IDEA: the record board on a gym wall, chalk on rubber, with plate colours.
+   PICTURE: a podium of the top three for the chosen lift, faces on bumper plates.
+   COLOUR and TYPE: chalk white or rubber black ground; plate red, blue, yellow, green; Anton + Barlow.
+   LAYOUT: lift tabs, podium, ranked rows, then your own lifter card and log form. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#141618);--panel:light-dark(#ffffff,#1d2024);--ink:light-dark(#16181b,#f1efe9);--mute:light-dark(#5d6168,#a3a7ad);--line:light-dark(#dcd8cf,#2d3136);
+--red:#d7262e;--blue:#1f5fd1;--yel:#f2b705;--grn:#1f9d55;--acc:var(--red)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px);text-wrap:balance}h2{font-size:28px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+header.band{padding-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.sub{color:var(--mute);margin:6px 0 0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,label.pick:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tab{border-width:0 0 0 0;background:var(--panel);box-shadow:inset 0 -4px 0 var(--c,var(--line))}
+.tab[aria-selected=true]{background:var(--c);color:#fff}
+.tab[data-k=deadlift][aria-selected=true]{color:#16181b}
+.units{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.units button{border:0;border-radius:0;min-width:56px}.units button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.board{background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,32px);border-top:8px solid var(--acc)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,24px);align-items:end;min-height:300px}
+.step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.step .av{width:clamp(64px,13vw,120px);height:clamp(64px,13vw,120px)}
+.step .name{font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.step .val{font-family:Anton,Impact,sans-serif;font-size:clamp(22px,4vw,36px);white-space:nowrap}
+.block{width:100%;border-radius:10px 10px 0 0;background:var(--acc);color:#fff;font-family:Anton,Impact,sans-serif;font-size:clamp(26px,5vw,44px);display:grid;place-items:center;
+background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 40%,rgba(0,0,0,.18))}
+.p1 .block{height:120px}.p2 .block{height:84px;opacity:.85}.p3 .block{height:56px;opacity:.7}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+.av{position:relative;flex:none;width:48px;height:48px;border-radius:50%;background:var(--bg);border:4px solid var(--ring,var(--acc));overflow:visible}
+.av>img,.av>svg{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.av .badge{position:absolute;right:-6px;bottom:-6px;width:42%;height:42%;border-radius:50%;background:var(--panel);border:2px solid var(--panel)}
+ol.rows{list-style:none;margin:24px 0 0;padding:0}
+ol.rows li{display:grid;grid-template-columns:2.2em 48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+li.me{background:light-dark(#fff6d6,#2a2615);border-radius:10px}
+.rank{font-family:Anton,Impact,sans-serif;font-size:22px;color:var(--mute);text-align:right}
+.who b{display:block;overflow-wrap:anywhere;line-height:1.2}.who small{color:var(--mute);font-size:13px}
+.num{text-align:right;white-space:nowrap}.num b{font-family:Anton,Impact,sans-serif;font-size:24px;font-weight:400}.num small{display:block;color:var(--mute);font-size:13px}
+.note{color:var(--mute);font-size:14px;margin:16px 0 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start}
+.card{background:var(--panel);border-radius:18px;padding:clamp(16px,3vw,28px)}
+form{display:grid;gap:14px;margin-top:14px}
+label.f{display:grid;gap:4px;font-weight:600}
+input[type=text],input[type=number]{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 12px;width:100%}
+.lifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+label.pick{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);cursor:pointer;font-size:14px;font-weight:600}
+label.pick input{position:absolute;opacity:0;pointer-events:none}
+label.pick:has(input:checked){border-color:var(--blue);background:light-dark(#e8efff,#18243d)}
+label.pick svg{width:52px;height:52px}
+.photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.photo .av{width:72px;height:72px;--ring:var(--line)}
+.msg{min-height:1.4em;font-weight:600}.msg.err{color:var(--red)}
+.mecard{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.mecard .av{width:80px;height:80px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats div{background:var(--bg);border-radius:10px;padding:10px;border-bottom:4px solid var(--c)}
+.stats small{display:block;color:var(--mute);font-size:13px}.stats b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:600px){ol.rows li{grid-template-columns:1.6em 40px minmax(0,1fr) auto;gap:8px}ol.rows .av{width:40px;height:40px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.podium{min-height:240px}}
+@media(prefers-reduced-motion:no-preference){.block{animation:rise .5s ease-out both}@keyframes rise{from{transform:scaleY(.2);transform-origin:bottom}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Gym leaderboard</h1><p class="sub">Bench, squat, deadlift. Nicknames only.</p></div>
+    <div class="units" role="group" aria-label="Units"><button id="u-kg" aria-pressed="true">kg</button><button id="u-lb" aria-pressed="false">lb</button></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:8px"><div class="wrap board" id="board">
+  <div class="podium" id="podium"><p class="empty" style="grid-column:1/-1">Loading the board…</p></div>
+  <ol class="rows" id="rows"></ol>
+  <p class="note" id="boardnote">Honour system: lifts are self-reported best single reps. Total ranks lifters who have logged all three.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="card" id="mine">
+    <h2 id="mytitle">Join the board</h2>
+    <div id="mesum" hidden></div>
+    <form id="pf" novalidate>
+      <label class="f">Nickname<input type="text" id="nick" maxlength="20" autocomplete="off" placeholder="e.g. Plate Goblin"></label>
+      <div><div style="font-weight:600;margin-bottom:6px">Pick your character</div><div class="chars" id="chars"></div></div>
+      <div class="photo"><span class="av" id="pprev"></span>
+        <div class="row"><label class="f" style="font-weight:600"><span>Profile picture (optional)</span><input type="file" id="pfile" accept="image/*"></label>
+        <button type="button" id="pclear" hidden>Remove photo</button></div></div>
+      <label class="f">Bodyweight (optional, <span class="ul">kg</span>)<input type="number" id="bw" min="0" step="0.1" inputmode="decimal"></label>
+      <div class="msg" id="pmsg" role="status"></div>
+      <div class="row"><button class="primary" id="psave">Save profile</button><button type="button" id="pcancel" hidden>Cancel</button></div>
+    </form>
+  </div>
+  <div class="card" id="logcard">
+    <h2>Log your best lifts</h2>
+    <p class="sub">Enter your heaviest single rep for any lift. Leave a box empty to keep what is there.</p>
+    <form id="lf" novalidate>
+      <div class="lifts">
+        <label class="f">Bench<input type="number" id="l-bench" min="0" step="0.5" inputmode="decimal"></label>
+        <label class="f">Squat<input type="number" id="l-squat" min="0" step="0.5" inputmode="decimal"></label>
+        <label class="f">Deadlift<input type="number" id="l-deadlift" min="0" step="0.5" inputmode="decimal"></label>
+      </div>
+      <p class="note" style="margin:0">In <span class="ul">kg</span>. Switch units at the top.</p>
+      <div class="msg" id="lmsg" role="status"></div>
+      <div class="row"><button class="primary" id="lsave">Save lifts</button></div>
+    </form>
+  </div>
+</div></section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+// Paste your Supabase project URL and publishable (anon) key here.
+const SUPABASE_URL='PASTE_PROJECT_URL';
+const SUPABASE_KEY='PASTE_PUBLISHABLE_KEY';
+const LIFTS=[{k:'total',n:'Total',c:'var(--grn)'},{k:'bench',n:'Bench',c:'var(--red)'},{k:'squat',n:'Squat',c:'var(--blue)'},{k:'deadlift',n:'Deadlift',c:'var(--yel)'}];
+const CH={
+ bear:{n:'Bear',c:'#8a5a3b',s:c=>`<circle cx="18" cy="18" r="9" fill="${c}"/><circle cx="46" cy="18" r="9" fill="${c}"/><circle cx="32" cy="36" r="22" fill="${c}"/><ellipse cx="32" cy="45" rx="11" ry="8" fill="#e9cfae"/><ellipse cx="32" cy="41" rx="4" ry="3" fill="#222"/><circle cx="24" cy="31" r="2.6" fill="#222"/><circle cx="40" cy="31" r="2.6" fill="#222"/>`},
+ bull:{n:'Bull',c:'#3d3a3a',s:c=>`<path d="M14 22C4 18 4 8 8 4c2 8 8 10 14 12zM50 22c10-4 10-14 6-18-2 8-8 10-14 12z" fill="#efe6d2"/><rect x="14" y="16" width="36" height="40" rx="16" fill="${c}"/><ellipse cx="32" cy="47" rx="13" ry="8" fill="#c98b7a"/><circle cx="27" cy="47" r="2" fill="#222"/><circle cx="37" cy="47" r="2" fill="#222"/><circle cx="24" cy="31" r="2.6" fill="#fff"/><circle cx="40" cy="31" r="2.6" fill="#fff"/>`},
+ gorilla:{n:'Gorilla',c:'#2f2f33',s:c=>`<ellipse cx="32" cy="34" rx="24" ry="24" fill="${c}"/><path d="M16 30h32v8c0 12-7 18-16 18s-16-6-16-18z" fill="#7d6a5e"/><rect x="14" y="24" width="36" height="8" rx="4" fill="${c}"/><circle cx="25" cy="35" r="2.6" fill="#fff"/><circle cx="39" cy="35" r="2.6" fill="#fff"/><ellipse cx="32" cy="45" rx="6" ry="3" fill="#2f2f33"/>`},
+ wolf:{n:'Wolf',c:'#7c8794',s:c=>`<path d="M12 6l12 16H10zM52 6L40 22h14z" fill="${c}"/><path d="M10 22h44l-6 22-16 14-16-14z" fill="${c}"/><path d="M22 38h20l-4 10-6 6-6-6z" fill="#e7ecf0"/><ellipse cx="32" cy="45" rx="4" ry="3" fill="#222"/><circle cx="24" cy="31" r="2.6" fill="#ffd34d"/><circle cx="40" cy="31" r="2.6" fill="#ffd34d"/>`},
+ rhino:{n:'Rhino',c:'#9a9690',s:c=>`<circle cx="16" cy="20" r="6" fill="${c}"/><circle cx="48" cy="20" r="6" fill="${c}"/><ellipse cx="32" cy="38" rx="24" ry="20" fill="${c}"/><path d="M27 42l5-26 5 26z" fill="#efe6d2"/><circle cx="21" cy="34" r="2.6" fill="#222"/><circle cx="43" cy="34" r="2.6" fill="#222"/><ellipse cx="32" cy="50" rx="10" ry="4" fill="#7f7b75"/>`},
+ eagle:{n:'Eagle',c:'#5b3b22',s:c=>`<path d="M8 40c0-18 10-30 24-30s24 12 24 30l-8 16H16z" fill="${c}"/><path d="M14 30c0-12 8-18 18-18s18 6 18 18c0 6-6 10-18 10s-18-4-18-10z" fill="#f7f4ee"/><path d="M28 30h14c0 10-6 16-10 18 2-6 0-10-4-10z" fill="#f2b705"/><circle cx="24" cy="27" r="2.6" fill="#222"/><circle cx="40" cy="27" r="2.6" fill="#222"/>`}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const charSvg=(k)=>{const c=CH[k]||CH.bear;return `<svg viewBox="0 0 64 64" aria-hidden="true">${c.s(c.c)}</svg>`};
+let unit='kg',tab='total',people=[],myId=null,me=null,db=null,photo=null,editing=false;
+try{unit=localStorage.getItem('gl-unit')||'kg';tab=localStorage.getItem('gl-tab')||'total'}catch(e){}
+const KG=2.20462;
+const show=kg=>{if(kg==null)return '–';const v=unit==='kg'?kg:kg*KG;return (Math.round(v*2)/2).toLocaleString()+' '+unit};
+const toKg=v=>{const n=parseFloat(v);if(!isFinite(n)||n<=0)return null;return Math.round((unit==='kg'?n:n/KG)*100)/100};
+const val=(p,k)=>k==='total'?((p.bench&&p.squat&&p.deadlift)?p.bench+p.squat+p.deadlift:null):(p[k]||null);
+const when=t=>t?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
+function avatar(p,ring){const ch=p.character||'bear';const st=ring?` style="--ring:${ring}"`:'';
+  if(p.photo&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo))return `<span class="av"${st}><img src="${p.photo}" alt=""><span class="badge">${charSvg(ch)}</span></span>`;
+  return `<span class="av"${st}>${charSvg(ch)}</span>`}
+
+function renderTabs(){$('tabs').innerHTML=LIFTS.map(l=>`<button class="tab" role="tab" data-k="${l.k}" style="--c:${l.c}" aria-selected="${l.k===tab}">${l.n}</button>`).join('');
+  const L=LIFTS.find(l=>l.k===tab)||LIFTS[0];document.documentElement.style.setProperty('--acc',L.c)}
+function render(){
+  renderTabs();
+  document.querySelectorAll('.ul').forEach(e=>e.textContent=unit);
+  $('u-kg').setAttribute('aria-pressed',unit==='kg');$('u-lb').setAttribute('aria-pressed',unit==='lb');
+  const L=LIFTS.find(l=>l.k===tab)||LIFTS[0];
+  const list=people.filter(p=>val(p,tab)).sort((a,b)=>val(b,tab)-val(a,tab)||(a.updated?.[tab]||0)-(b.updated?.[tab]||0));
+  const yel=tab==='deadlift'?' style="color:#16181b"':'';
+  if(!list.length){$('podium').innerHTML=`<p class="empty" style="grid-column:1/-1">${db?`No ${L.n.toLowerCase()} numbers yet. Log yours below and take first place.`:'Loading the board…'}</p>`;$('rows').innerHTML='';}
+  else{
+    const slot=(p,i)=>p?`<div class="step p${i+1}">${avatar(p)}<div class="name">${esc(p.nickname)}</div><div class="val">${show(val(p,tab))}</div><div class="block"${yel}>${i+1}</div></div>`:'<div class="step"></div>';
+    $('podium').innerHTML=slot(list[1],1)+slot(list[0],0)+slot(list[2],2);
+    $('rows').innerHTML=list.map((p,i)=>{const bw=p.bodyweight?` · ${(val(p,tab)/p.bodyweight).toFixed(2)}× bodyweight`:'';
+      const sub=tab==='total'?`B ${show(p.bench)} · S ${show(p.squat)} · D ${show(p.deadlift)}`:(CH[p.character]?.n||'')+bw;
+      const d=tab==='total'?Math.max(p.updated?.bench||0,p.updated?.squat||0,p.updated?.deadlift||0):p.updated?.[tab];
+      return `<li class="${p.id===myId?'me':''}"><span class="rank">${i+1}</span>${avatar(p,'var(--line)')}<span class="who"><b>${esc(p.nickname)}${p.id===myId?' (you)':''}</b><small>${esc(sub)}</small></span><span class="num"><b>${show(val(p,tab))}</b><small>${when(d)}</small></span></li>`}).join('');
+  }
+  renderMine();
+}
+function renderMine(){
+  const has=!!me;
+  $('logcard').hidden=!has||editing;
+  $('mytitle').textContent=has?(editing?'Edit your profile':'Your lifter'):'Join the board';
+  $('pf').hidden=has&&!editing;$('mesum').hidden=!has||editing;$('pcancel').hidden=!editing;
+  if(has&&!editing){
+    const rk=k=>{const l=people.filter(p=>val(p,k)).sort((a,b)=>val(b,k)-val(a,k));const i=l.findIndex(p=>p.id===myId);return i<0?'':`#${i+1} of ${l.length}`};
+    $('mesum').innerHTML=`<div class="mecard" style="margin-top:14px">${avatar(me,'var(--ink)')}<div><b style="font-size:22px">${esc(me.nickname)}</b><div class="sub" style="margin:0">${esc(CH[me.character]?.n||'')}${me.bodyweight?' · '+show(me.bodyweight)+' bodyweight':''}</div></div></div>
+    <div class="stats">${LIFTS.map(l=>`<div style="--c:${l.c}"><small>${l.n}</small><b>${show(val(me,l.k))}</b><small>${rk(l.k)}</small></div>`).join('')}</div>
+    <div class="row" style="margin-top:16px"><button type="button" id="edit">Edit profile</button><button type="button" id="leave">Remove me</button></div>
+    <p class="note">Your spot is tied to this browser. If you clear your browsing data or switch phones, you will need to join again.</p>`;
+    $('edit').onclick=()=>{editing=true;fillProfile();render()};
+    $('leave').onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove';return}
+      const {error}=await db.from('lifters').delete().eq('id',myId);if(!error){me=null;await load()}};
+  }
+}
+function fillProfile(){
+  $('nick').value=me?.nickname||'';photo=me?.photo||null;$('bw').value=me?.bodyweight?(Math.round((unit==='kg'?me.bodyweight:me.bodyweight*KG)*10)/10):'';
+  const ch=me?.character||'bear';const r=document.querySelector(`input[name=ch][value=${ch}]`);if(r)r.checked=true;preview()}
+function preview(){const ch=document.querySelector('input[name=ch]:checked')?.value||'bear';$('pprev').innerHTML=photo?`<img src="${photo}" alt="Your photo"><span class="badge">${charSvg(ch)}</span>`:charSvg(ch);$('pclear').hidden=!photo}
+
+$('chars').innerHTML=Object.entries(CH).map(([k,c],i)=>`<label class="pick"><input type="radio" name="ch" value="${k}" ${i===0?'checked':''}>${charSvg(k)}${c.n}</label>`).join('');
+$('chars').addEventListener('change',preview);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.k;try{localStorage.setItem('gl-tab',tab)}catch(x){}render()});
+const setUnit=u=>{const bw=toKg($('bw').value);unit=u;try{localStorage.setItem('gl-unit',u)}catch(x){}if(bw)$('bw').value=Math.round((u==='kg'?bw:bw*KG)*10)/10;['bench','squat','deadlift'].forEach(k=>$('l-'+k).value='');render()};
+$('u-kg').onclick=()=>setUnit('kg');$('u-lb').onclick=()=>setUnit('lb');
+$('pcancel').onclick=()=>{editing=false;$('pmsg').textContent='';render()};
+$('pclear').onclick=()=>{photo=null;$('pfile').value='';preview()};
+$('pfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const msg=$('pmsg');msg.className='msg';msg.textContent='Shrinking photo…';
+  const url=URL.createObjectURL(f);const img=new Image();
+  img.onload=()=>{const S=160,cv=document.createElement('canvas');cv.width=cv.height=S;const s=Math.min(img.width,img.height);
+    cv.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,S,S);photo=cv.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);msg.textContent='';preview()};
+  img.onerror=()=>{msg.className='msg err';msg.textContent='That file could not be read as a picture. Try a JPEG or PNG.'};img.src=url});
+
+$('pf').addEventListener('submit',async e=>{e.preventDefault();const msg=$('pmsg');msg.className='msg err';
+  if(!db||!myId){msg.textContent='The board is not connected yet. Reload the page and try again.';return}
+  const nick=$('nick').value.trim().replace(/\s+/g,' ');
+  if(nick.length<2){msg.textContent='Pick a nickname of at least 2 characters.';return}
+  if(people.some(p=>p.id!==myId&&p.nickname?.toLowerCase()===nick.toLowerCase())){msg.textContent='Someone already uses that nickname. Try another.';return}
+  const bwv=$('bw').value?toKg($('bw').value):null;
+  if(bwv!=null&&(bwv<20||bwv>400)){msg.textContent='Bodyweight looks off. Leave it empty if you prefer.';return}
+  const data={id:myId,nickname:nick,character:document.querySelector('input[name=ch]:checked')?.value||'bear',photo:photo||null,bodyweight:bwv};
+  $('psave').disabled=true;msg.className='msg';msg.textContent='Saving…';
+  const {error}=await db.from('lifters').upsert(data);
+  if(!error){editing=false;msg.textContent='';await load()}
+  else{msg.className='msg err';msg.textContent=error.code==='23505'?'Someone already uses that nickname. Try another.':'Could not save. Check your connection and try again.'}
+  $('psave').disabled=false});
+
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const msg=$('lmsg');msg.className='msg err';
+  if(!me){msg.textContent='Create your profile first.';return}
+  const upd={};let bad=false;const now=new Date().toISOString();
+  for(const k of ['bench','squat','deadlift']){const raw=$('l-'+k).value;if(!raw)continue;const kg=toKg(raw);
+    if(!kg||kg>600){bad=true;continue}upd[k]=kg;upd[k+'_at']=now}
+  if(bad){msg.textContent='Use a number between 1 and 600 kg (about 1,320 lb).';return}
+  if(!Object.keys(upd).length){msg.textContent='Enter at least one lift.';return}
+  $('lsave').disabled=true;msg.className='msg';msg.textContent='Saving…';
+  const {error}=await db.from('lifters').update(upd).eq('id',myId);
+  if(!error){['bench','squat','deadlift'].forEach(k=>$('l-'+k).value='');msg.textContent='Saved. Check the board.';await load()}
+  else{msg.className='msg err';msg.textContent='Could not save. Check your connection and try again.'}
+  $('lsave').disabled=false});
+
+const fail=t=>{$('podium').innerHTML=`<p class="empty" style="grid-column:1/-1">${esc(t)}</p>`};
+const ms=t=>t?Date.parse(t):0;
+async function load(){
+  const {data,error}=await db.from('lifters').select('*');
+  if(error){fail('The board could not load right now. Reload to try again.');return}
+  people=data.map(r=>({...r,bench:r.bench==null?null:+r.bench,squat:r.squat==null?null:+r.squat,deadlift:r.deadlift==null?null:+r.deadlift,bodyweight:r.bodyweight==null?null:+r.bodyweight,updated:{bench:ms(r.bench_at),squat:ms(r.squat_at),deadlift:ms(r.deadlift_at)}}));
+  me=people.find(p=>p.id===myId)||null;render()}
+render();preview();
+(async()=>{
+  if(!window.supabase||SUPABASE_URL.startsWith('PASTE')){fail('The board is not connected to its database yet.');return}
+  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  let {data:{session}}=await sb.auth.getSession();
+  if(!session){const r=await sb.auth.signInAnonymously();session=r.data?.session;if(r.error)console.warn(r.error)}
+  myId=session?.user?.id||null;db=sb;
+  await load();
+  sb.channel('board').on('postgres_changes',{event:'*',schema:'public',table:'lifters'},()=>load()).subscribe();
+})();
+}
+</script>
+</body>
+</html>
